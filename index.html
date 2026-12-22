@@ -26,6 +26,8 @@
 <link rel="icon" href="/img/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<script>window.krasTrack=window.krasTrack||function(){(window.krasTrack.q=window.krasTrack.q||[]).push(arguments)};</script>
+<script defer src="https://analytics.krasnoperov.me/t.js" data-project="cat-room"></script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebApplication", "name": "Cat Room",
   "url": "https://rooms.krasnoperov.me/", "image": "https://rooms.krasnoperov.me/img/og.jpg",
@@ -473,6 +475,25 @@
 <script type="module">
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+let krasDemoSent = false;
+let krasFirstValueSent = false;
+let krasShareSent = false;
+const trackDemoInteract = (slot) => {
+  if (krasDemoSent) return;
+  krasDemoSent = true;
+  window.krasTrack?.('demo_interact', { tier: 'L1', slot });
+};
+const trackFirstValue = (action) => {
+  if (krasFirstValueSent) return;
+  krasFirstValueSent = true;
+  window.krasTrack?.('first_value', { tier: 'L2', meta: { action } });
+};
+const trackShareCreated = () => {
+  if (krasShareSent) return;
+  krasShareSent = true;
+  window.krasTrack?.('share_created', { tier: 'L3', slot: 'share_room' });
+};
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -1758,7 +1779,7 @@ scene.add(cat.group);
 const catItem = addItem({
   name: 'Cat', kind: 'cat', group: cat.group, w: 0.3, d: 0.3, blocks: false,
   info: () => `Cat · <em>${cat.activity} · click to pet</em>`,
-  click: () => { cat.petT = 4; heart.t = 0; },
+  click: () => { cat.petT = 4; heart.t = 0; trackDemoInteract('cat_pet'); trackFirstValue('cat_pet'); },
 });
 const catReady = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/cat.glb').then((gltf) => {
   const model = gltf.scene;
@@ -3448,7 +3469,7 @@ PROP_SETUP.radio = (pr, m) => {
   if (pr.dial) pr.dialOff = pr.dial.material;
 };
 PROP_INFO.radio = () => (radio.on ? `playing ${TRACKS[radio.i]?.title || ''} · click to switch off` : 'click for lo-fi');
-PROP_CLICK.radio = (pr) => { setRadio(!radio.on); pr.knobTurn = (pr.knobTurn || 0) + 1; rememberRadio(); };
+PROP_CLICK.radio = (pr) => { setRadio(!radio.on); pr.knobTurn = (pr.knobTurn || 0) + 1; rememberRadio(); trackDemoInteract('radio'); if (radio.on) trackFirstValue('radio_on'); };
 PROP_STEP.radio = (pr, dt, t) => {
   radioNotes(pr, dt, t);
   if (pr.dial) pr.dial.material = radio.on ? (pr.dialOn ||= glow('#ffcf8a', 2.8)) : pr.dialOff;
@@ -4068,7 +4089,7 @@ function setShelf(open) {
   $('shelfBtn').setAttribute('aria-expanded', String(open));
   if (open) renderShelf();
 }
-$('shelfBtn').addEventListener('click', () => setShelf($('shelf').hidden));
+$('shelfBtn').addEventListener('click', () => { setShelf($('shelf').hidden); trackDemoInteract('dresser'); });
 $('shelfClose').addEventListener('click', () => setShelf(false));
 /* on wide screens the dresser stays open beside the room, and the room moves over */
 const DOCK_MIN = 980, DRESSER_W = 272 + 20;
@@ -4690,6 +4711,8 @@ function setPhoto(on) {
 $('photo').addEventListener('click', () => setPhoto(true));
 $('photoDone').addEventListener('click', () => setPhoto(false));
 $('snap').addEventListener('click', () => {
+  trackDemoInteract('photo');
+  trackFirstValue('photo_saved');
   canvas.toBlob((b) => { if (b) { download(b, `cat-room-${clockLabel().replace(':', '')}.png`); toast('Picture saved'); } }, 'image/png');
 });
 
@@ -4736,14 +4759,14 @@ function setRain(on) {
   $('rain').setAttribute('aria-pressed', String(on));
   cat.decideT = Math.min(cat.decideT, 1);
 }
-$('windowBtn').addEventListener('click', () => { windowState.open = !windowState.open; });
-$('lampBtn').addEventListener('click', () => { lantern.on = !lantern.on; lantern.auto = false; });
+$('windowBtn').addEventListener('click', () => { windowState.open = !windowState.open; trackDemoInteract('window'); });
+$('lampBtn').addEventListener('click', () => { lantern.on = !lantern.on; lantern.auto = false; trackDemoInteract('lantern'); });
 const orbState = {};
 function syncOrbs() {
   const set = (id, on) => { if (orbState[id] !== on) { orbState[id] = on; $(id).setAttribute('aria-pressed', String(on)); } };
   set('windowBtn', windowState.open); set('lampBtn', lantern.on);
 }
-$('rain').addEventListener('click', () => { setRain(!weather.rain); toast(weather.rain ? (windowState.open ? 'Rain. The window is open…' : 'Rain on the glass') : 'The rain has passed'); });
+$('rain').addEventListener('click', () => { setRain(!weather.rain); toast(weather.rain ? (windowState.open ? 'Rain. The window is open…' : 'Rain on the glass') : 'The rain has passed'); trackDemoInteract('rain'); });
 setRain(weather.rain);
 $('recStop').addEventListener('click', () => { if (rec.mr?.state === 'recording') rec.mr.stop(); });
 
@@ -4808,6 +4831,7 @@ function applyRoom(st) {
 const encodeRoom = (st) => btoa(unescape(encodeURIComponent(JSON.stringify(st)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const decodeRoom = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
 $('share').addEventListener('click', async () => {
+  trackShareCreated();
   const url = `${location.origin}${location.pathname}#room=${encodeRoom(roomState())}`;
   history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); toast('Link copied. It opens this exact room.'); }
