@@ -7,10 +7,10 @@
     "test:models": "node scripts/check-models.mjs"
   },
   "devDependencies": {
-    "@gltf-transform/core": "4.5.0",
-    "@gltf-transform/extensions": "4.5.0",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
     "esbuild": "0.28.2",
     "meshoptimizer": "1.3.0",
-    "three": "0.180.0"
+    "three": "0.188.0"
   }
 }
