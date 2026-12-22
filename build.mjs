@@ -27,7 +27,7 @@ const result = await build({
   bundle: true, minify: true, format: 'esm', target: 'es2022',
   sourcemap: 'external', outfile: 'room.js',
   plugins: [{ name: 'three-cdn', setup(build) {
-    build.onResolve({ filter: /^three$/ }, () => ({ path: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js', external: true }));
+    build.onResolve({ filter: /^three$/ }, () => ({ path: 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js', external: true }));
   } }],
   write: false, legalComments: 'eof',
 });
